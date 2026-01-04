@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>战略信息雷达 - Strategic Information Radar</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .scan-button {
+            display: block;
+            width: 100%;
+            max-width: 300px;
+            margin: 30px auto;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .scan-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .scan-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .results {
+            margin-top: 40px;
+        }
+        
+        .section {
+            margin-bottom: 40px;
+        }
+        
+        .section-title {
+            font-size: 1.8em;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .broad-scan-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .deep-dive-item {
+            background: #f8f9fa;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #764ba2;
+        }
+        
+        .deep-dive-item.high {
+            border-left-color: #e74c3c;
+        }
+        
+        .deep-dive-item.medium {
+            border-left-color: #f39c12;
+        }
+        
+        .deep-dive-item.low {
+            border-left-color: #95a5a6;
+        }
+        
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 15px;
+        }
+        
+        .importance-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        
+        .importance-badge.high {
+            background: #fee;
+            color: #e74c3c;
+        }
+        
+        .importance-badge.medium {
+            background: #fff4e6;
+            color: #f39c12;
+        }
+        
+        .importance-badge.low {
+            background: #f0f0f0;
+            color: #95a5a6;
+        }
+        
+        .item-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .item-url {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 0.9em;
+            word-break: break-all;
+        }
+        
+        .item-url:hover {
+            text-decoration: underline;
+        }
+        
+        .item-summary {
+            margin: 15px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 6px;
+            font-style: italic;
+            color: #555;
+        }
+        
+        .item-reasoning {
+            margin-top: 10px;
+            padding: 15px;
+            background: white;
+            border-radius: 6px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .item-direction {
+            font-size: 0.85em;
+            color: #764ba2;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .error {
+            background: #fee;
+            color: #e74c3c;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #e74c3c;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 战略信息雷达</h1>
+            <p>Strategic Information Radar</p>
+        </div>
+        
+        <div class="content">
+            <button class="scan-button" id="scanButton" onclick="startScan()">开始扫描 Start Scan</button>
+            
+            <div id="loading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>正在执行两阶段扫描，请稍候...</p>
+                <p style="font-size: 0.9em; color: #999; margin-top: 10px;">这可能需要几分钟时间</p>
+            </div>
+            
+            <div id="error" class="error" style="display: none;"></div>
+            
+            <div id="results" class="results" style="display: none;">
+                <div class="section">
+                    <h2 class="section-title">📊 Broad Scan Report - 广泛扫描报告</h2>
+                    <div id="broadScanResults"></div>
+                </div>
+                
+                <div class="section">
+                    <h2 class="section-title">🔬 Deep Dive Report - 深度分析报告</h2>
+                    <div id="deepDiveResults"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        async function startScan() {
+            const button = document.getElementById('scanButton');
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            const error = document.getElementById('error');
+            
+            // Reset UI
+            button.disabled = true;
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            error.style.display = 'none';
+            
+            try {
+                const response = await fetch('/run-scan', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || `HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // Display results
+                displayResults(data);
+                
+                loading.style.display = 'none';
+                results.style.display = 'block';
+                
+            } catch (err) {
+                console.error('Scan error:', err);
+                error.textContent = `扫描失败: ${err.message}`;
+                error.style.display = 'block';
+                loading.style.display = 'none';
+            } finally {
+                button.disabled = false;
+            }
+        }
+        
+        function displayResults(data) {
+            // Display Broad Scan Results
+            const broadScanDiv = document.getElementById('broadScanResults');
+            const broadScanReport = data['Broad Scan Report'] || [];
+            
+            if (broadScanReport.length === 0) {
+                broadScanDiv.innerHTML = '<div class="empty-state">未找到扫描方向</div>';
+            } else {
+                broadScanDiv.innerHTML = broadScanReport.map((item, index) => {
+                    return `
+                        <div class="broad-scan-item">
+                            <strong>${index + 1}.</strong> ${escapeHtml(item)}
+                        </div>
+                    `;
+                }).join('');
+            }
+            
+            // Display Deep Dive Results
+            const deepDiveDiv = document.getElementById('deepDiveResults');
+            const deepDiveReport = data['Deep Dive Report'] || [];
+            
+            if (deepDiveReport.length === 0) {
+                deepDiveDiv.innerHTML = '<div class="empty-state">未找到深度分析结果</div>';
+            } else {
+                deepDiveDiv.innerHTML = deepDiveReport.map(item => {
+                    const importance = (item.importance || 'Medium').toLowerCase();
+                    const importanceClass = importance === 'high' ? 'high' : 
+                                          importance === 'medium' ? 'medium' : 'low';
+                    
+                    return `
+                        <div class="deep-dive-item ${importanceClass}">
+                            <div class="item-header">
+                                <div>
+                                    ${item.direction ? `<div class="item-direction">方向: ${escapeHtml(item.direction)}</div>` : ''}
+                                    ${item.title ? `<div class="item-title">${escapeHtml(item.title)}</div>` : ''}
+                                    ${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" class="item-url">${escapeHtml(item.url)}</a>` : ''}
+                                </div>
+                                <span class="importance-badge ${importanceClass}">${escapeHtml(item.importance || 'Medium')}</span>
+                            </div>
+                            ${item.summary ? `<div class="item-summary">${escapeHtml(item.summary)}</div>` : ''}
+                            ${item.reasoning ? `<div class="item-reasoning"><strong>分析原因:</strong> ${escapeHtml(item.reasoning)}</div>` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+        
+        function escapeHtml(text) {
+            if (typeof text !== 'string') {
+                text = String(text);
+            }
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+    </script>
+</body>
+</html>
+
